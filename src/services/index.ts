@@ -1,7 +1,4 @@
-// Service layer. Each function uses demo data when USE_MOCK is true,
-// otherwise calls the Spring Boot REST API. Authorisation MUST be enforced by the backend.
-import { apiRequest, ENDPOINTS, mockDelay, USE_MOCK, ApiError } from "./api";
-import * as mock from "@/data/mock";
+import { apiRequest, ENDPOINTS } from "./api";
 import type {
   AuthResponse,
   Notification,
@@ -14,272 +11,274 @@ import type {
   User,
 } from "@/types";
 
-// ---------- Auth ----------
-export interface RegisterPayload {
+// Real Spring Boot API only. No demo users, products, or localStorage product data.
+export type RegisterPayload = {
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   password: string;
   role: Exclude<Role, "ADMIN">;
+};
+
+type BackendUser = Omit<User, "id" | "joinedAt"> & { id: number };
+type BackendLoginResponse = { token: string; user: BackendUser };
+
+function mapBackendUser(user: BackendUser): User {
+  return {
+    ...user,
+    id: String(user.id),
+    joinedAt: new Date().toISOString(),
+  };
 }
 
 export const authService = {
   async login(email: string, password: string): Promise<AuthResponse> {
-    if (!USE_MOCK)
-      return apiRequest(ENDPOINTS.auth.login, {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-    const user = mock.demoUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (!user || password.length < 6) {
-      await mockDelay(null, 500);
-      throw new ApiError(401, "Invalid email or password");
-    }
-    return mockDelay({ token: `demo-token-${user.id}`, user }, 600);
+    const response = await apiRequest<BackendLoginResponse>(ENDPOINTS.auth.login, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    return { token: response.token, user: mapBackendUser(response.user) };
   },
-  async register(payload: RegisterPayload): Promise<AuthResponse> {
-    if (!USE_MOCK)
-      return apiRequest(ENDPOINTS.auth.register, { method: "POST", body: JSON.stringify(payload) });
-    const user: User = {
-      id: `u${Date.now()}`,
-      firstName: payload.firstName,
-      lastName: payload.lastName,
-      email: payload.email,
-      phone: payload.phone,
-      role: payload.role,
-      joinedAt: new Date().toISOString(),
-    };
-    return mockDelay({ token: `demo-token-${user.id}`, user }, 700);
+
+  async register(payload: RegisterPayload): Promise<User> {
+    const response = await apiRequest<BackendUser>(ENDPOINTS.auth.register, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return mapBackendUser(response);
   },
-  async forgotPassword(email: string): Promise<void> {
-    if (!USE_MOCK)
-      return apiRequest(ENDPOINTS.auth.forgot, { method: "POST", body: JSON.stringify({ email }) });
-    await mockDelay(null, 600);
+
+  async forgotPassword(_email: string): Promise<void> {
+    throw new Error("Password reset has not been implemented in Spring Boot yet.");
   },
 };
 
-// ---------- Users ----------
 export const userService = {
-  list: (): Promise<User[]> =>
-    USE_MOCK ? mockDelay(mock.demoUsers) : apiRequest(ENDPOINTS.users.list),
-  setStatus: (id: string, status: "ACTIVE" | "SUSPENDED"): Promise<void> =>
-    USE_MOCK
-      ? mockDelay(undefined)
-      : apiRequest(ENDPOINTS.users.status(id), {
-          method: "PATCH",
-          body: JSON.stringify({ status }),
-        }),
+  async list(): Promise<User[]> {
+    // The existing /users/getAll endpoint returns JPA entities; do not expose
+    // their password fields to the browser. Use a safe DTO endpoint first.
+    throw new Error("User listing requires a safe backend DTO endpoint.");
+  },
+  async setStatus(_id: string, _status: "ACTIVE" | "SUSPENDED"): Promise<void> {
+    throw new Error("User status changes are not connected to Spring Boot yet.");
+  },
 };
 
-// ---------- Products ----------
+// Backend response from GET /products/getAll (ProductResponse DTO).
+type BackendProduct = {
+  productId: number;
+  productName: string;
+  description: string | null;
+  price: number;
+  quantity: number;
+  productCondition: string;
+  imageUrl: string | null;
+  status: string;
+  sellerId: number;
+  sellerName: string;
+  categoryId: number;
+  categoryName: string;
+};
 
-const PRODUCT_STORAGE_KEY = "nn_demo_products";
-
-function getDemoProducts(): Product[] {
-  const saved = localStorage.getItem(PRODUCT_STORAGE_KEY);
-
-  if (!saved) return [...mock.products];
-
-  try {
-    return JSON.parse(saved) as Product[];
-  } catch {
-    return [...mock.products];
-  }
+function mapBackendProduct(product: BackendProduct): Product {
+  return {
+    id: String(product.productId),
+    name: product.productName,
+    description: product.description ?? "",
+    price: Number(product.price),
+    category: product.categoryName,
+    condition: product.productCondition === "NEW" ? "NEW" : "USED",
+    images: product.imageUrl ? [product.imageUrl] : [],
+    // Product currently has no location column in the backend.
+    location: "",
+    sellerId: String(product.sellerId),
+    sellerName: product.sellerName,
+    sellerRating: 0,
+    stock: product.quantity,
+    status: product.status === "SOLD" ? "SOLD" : "ACTIVE",
+    popularity: 0,
+    createdAt: new Date().toISOString(),
+  };
 }
 
-function saveDemoProducts(products: Product[]): void {
-  localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(products));
+// IDs must match your actual MySQL categories table. These assume the eight
+// categories were inserted in the same order as previously discussed.
+const CATEGORY_IDS: Record<string, number> = {
+  electronics: 1,
+  textbooks: 2,
+  fashion: 3,
+  furniture: 4,
+  transport: 5,
+  "home-garden": 6,
+  food: 7,
+  services: 8,
+};
+
+function getCategoryId(category: string): number {
+  const normalized = category.trim().toLowerCase();
+  const namedCategories: Record<string, string> = {
+    "home & garden": "home-garden",
+    "food & drinks": "food",
+  };
+  const key = namedCategories[normalized] ?? normalized;
+  const id = CATEGORY_IDS[key];
+  if (!id) throw new Error(`Unknown category: ${category}`);
+  return id;
+}
+
+function backendProductPayload(product: Product) {
+  return {
+    productId: Number(product.id),
+    productName: product.name,
+    description: product.description,
+    price: product.price,
+    quantity: product.stock,
+    productCondition: product.condition,
+    imageUrl: product.images[0] ?? "",
+    status: product.status,
+    seller: { userId: Number(product.sellerId) },
+    category: { categoryId: getCategoryId(product.category) },
+  };
 }
 
 export const productService = {
-  list: (): Promise<Product[]> =>
-    USE_MOCK ? mockDelay(getDemoProducts()) : apiRequest(ENDPOINTS.products.list),
+  async list(): Promise<Product[]> {
+    const products = await apiRequest<BackendProduct[]>("/products/getAll");
+    return products.map(mapBackendProduct);
+  },
 
-  get: (id: string): Promise<Product | undefined> =>
-    USE_MOCK
-      ? mockDelay(getDemoProducts().find((p) => p.id === id))
-      : apiRequest(ENDPOINTS.products.byId(id)),
+  async get(id: string): Promise<Product | undefined> {
+    // Read from the safe DTO-based listing, not the raw JPA entity endpoint.
+    const products = await productService.list();
+    return products.find((p) => p.id === id);
+  },
 
-  create: (data: FormData): Promise<Product> => {
-    if (!USE_MOCK) {
-      return apiRequest(ENDPOINTS.products.list, {
-        method: "POST",
-        body: data,
-      });
+  async create(data: FormData): Promise<Product> {
+    const sellerId = Number(data.get("sellerId"));
+    if (!Number.isInteger(sellerId) || sellerId <= 0) {
+      throw new Error("Please log in as a vendor before adding a product.");
     }
-
-    const imageUrl = String(data.get("imageUrl") || "").trim();
-
-    const product: Product = {
-      id: `p-${crypto.randomUUID()}`,
-      name: String(data.get("name") || ""),
-      description: String(data.get("description") || ""),
-      price: Number(data.get("price") || 0),
-      category: String(data.get("category") || ""),
-      condition: data.get("condition") === "NEW" ? "NEW" : "USED",
-      images: imageUrl ? [imageUrl] : [],
-      location: String(data.get("location") || ""),
-      sellerId: String(data.get("sellerId") || ""),
-      sellerName: String(data.get("sellerName") || ""),
-      sellerRating: 0,
-      stock: Number(data.get("stock") || 0),
+    const payload = {
+      productName: String(data.get("name") ?? ""),
+      description: String(data.get("description") ?? ""),
+      price: Number(data.get("price")),
+      quantity: Number(data.get("stock")),
+      productCondition: String(data.get("condition") ?? "USED"),
+      imageUrl: String(data.get("imageUrl") ?? "").trim(),
       status: "ACTIVE",
-      popularity: 0,
-      createdAt: new Date().toISOString(),
+      seller: { userId: sellerId },
+      category: { categoryId: getCategoryId(String(data.get("category") ?? "")) },
     };
-
-    saveDemoProducts([...getDemoProducts(), product]);
-    return mockDelay(product);
+    // apiRequest adds the Bearer token saved by AuthContext after login.
+    const created = await apiRequest<{ productId?: number }>("/products/create", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const savedProducts = await productService.list();
+    const saved = savedProducts.find((p) => p.id === String(created?.productId));
+    if (saved) return saved;
+    // Some controller implementations return no product ID. The product was
+    // already saved; avoid sending another POST and making a duplicate.
+    const fallback = savedProducts
+      .filter((p) => p.sellerId === String(sellerId) && p.name === payload.productName)
+      .at(-1);
+    if (fallback) return fallback;
+    throw new Error("Product saved, but could not be retrieved from the Marketplace.");
   },
 
-  update: (id: string, data: Partial<Product>): Promise<Product> => {
-    if (!USE_MOCK) {
-      return apiRequest(ENDPOINTS.products.byId(id), {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
-    }
-
-    const products = getDemoProducts();
-    const existing = products.find((p) => p.id === id);
-
-    if (!existing) {
-      return Promise.reject(new ApiError(404, "Product not found"));
-    }
-
-    const updated: Product = {
-      ...existing,
-      ...data,
-      id: existing.id,
-      sellerId: existing.sellerId,
-    };
-
-    saveDemoProducts(products.map((p) => (p.id === id ? updated : p)));
-    return mockDelay(updated);
+  async update(id: string, data: Partial<Product>): Promise<Product> {
+    const existing = await productService.get(id);
+    if (!existing) throw new Error("Product not found.");
+    const updated = { ...existing, ...data, id, sellerId: existing.sellerId };
+    await apiRequest<unknown>("/products/update", {
+      method: "PUT",
+      body: JSON.stringify(backendProductPayload(updated)),
+    });
+    return (await productService.get(id)) ?? updated;
   },
 
-  remove: (id: string): Promise<void> => {
-    if (!USE_MOCK) {
-      return apiRequest(ENDPOINTS.products.byId(id), {
-        method: "DELETE",
-      });
-    }
-
-    saveDemoProducts(getDemoProducts().filter((p) => p.id !== id));
-    return mockDelay(undefined);
+  async remove(id: string): Promise<void> {
+    await apiRequest<void>(`/products/delete/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   },
 
-  markSold: (id: string): Promise<void> => {
-    if (!USE_MOCK) {
-      return apiRequest(ENDPOINTS.products.sold(id), {
-        method: "PATCH",
-      });
-    }
-
-    saveDemoProducts(
-      getDemoProducts().map((p) => (p.id === id ? { ...p, status: "SOLD" as const } : p)),
-    );
-
-    return mockDelay(undefined);
+  async markSold(id: string): Promise<void> {
+    await productService.update(id, { status: "SOLD" });
   },
 };
 
-// ---------- Cart (client-side in demo; sync endpoints ready) ----------
+// The remaining features have not been verified against backend endpoints.
+// Do not invent orders, payments, reviews, or notifications in the UI.
 export const cartService = {
-  addItem: (productId: string, quantity: number): Promise<void> =>
-    USE_MOCK
-      ? Promise.resolve()
-      : apiRequest(ENDPOINTS.cart.items, {
-          method: "POST",
-          body: JSON.stringify({ productId, quantity }),
-        }),
-  removeItem: (productId: string): Promise<void> =>
-    USE_MOCK ? Promise.resolve() : apiRequest(ENDPOINTS.cart.item(productId), { method: "DELETE" }),
+  async addItem(_productId: string, _quantity: number): Promise<void> {
+    throw new Error("Cart API has not been connected to Spring Boot yet.");
+  },
+  async removeItem(_productId: string): Promise<void> {
+    throw new Error("Cart API has not been connected to Spring Boot yet.");
+  },
 };
 
-// ---------- Orders ----------
 export interface CreateOrderPayload {
   items: { productId: string; quantity: number }[];
   fulfilment: "DELIVERY" | "COLLECTION";
-  customer: { name: string; email: string; phone: string; address?: string };
+  customer: {
+    name: string;
+    email: string;
+    phone: string;
+    address?: string;
+  };
+  paymentMethod: PaymentMethod;
 }
+
 export const orderService = {
-  mine: (): Promise<Order[]> =>
-    USE_MOCK ? mockDelay(mock.orders) : apiRequest(ENDPOINTS.orders.mine),
-  vendor: (): Promise<Order[]> =>
-    USE_MOCK ? mockDelay(mock.orders) : apiRequest(ENDPOINTS.orders.vendor),
-  all: (): Promise<Order[]> =>
-    USE_MOCK ? mockDelay(mock.orders) : apiRequest(ENDPOINTS.orders.list),
-  create: (payload: CreateOrderPayload, total: number): Promise<Order> =>
-    USE_MOCK
-      ? mockDelay(
-          {
-            id: `NN-${Math.floor(1000 + Math.random() * 9000)}`,
-            buyerId: "demo",
-            buyerName: payload.customer.name,
-            items: [],
-            total,
-            status: "PENDING",
-            fulfilment: payload.fulfilment,
-            createdAt: new Date().toISOString(),
-          },
-          900,
-        )
-      : apiRequest(ENDPOINTS.orders.list, { method: "POST", body: JSON.stringify(payload) }),
+  // Empty while the backend order listing is unimplemented. No fake orders.
+  async create(payload: CreateOrderPayload, _total: number): Promise<{ id: string }> {
+    const response = await apiRequest<{
+      orderId: number;
+      totalAmount: number;
+      status: string;
+    }>("/orders/checkout", {
+      method: "POST",
+      body: JSON.stringify({
+        ...payload,
+        items: payload.items.map((item) => ({
+          productId: Number(item.productId),
+          quantity: item.quantity,
+        })),
+      }),
+    });
+
+    return { id: String(response.orderId) };
+  },
 };
 
-// ---------- Payments (mock only — no card data collected) ----------
 export const paymentService = {
-  create: (orderId: string, amount: number, method: PaymentMethod): Promise<Payment> =>
-    USE_MOCK
-      ? mockDelay({
-          id: `pay_${Date.now()}`,
-          orderId,
-          amount,
-          method,
-          status: "PENDING",
-          createdAt: new Date().toISOString(),
-        })
-      : apiRequest(ENDPOINTS.payments.create, {
-          method: "POST",
-          body: JSON.stringify({ orderId, amount, method }),
-        }),
+  async create(_orderId: string, _amount: number, _method: PaymentMethod): Promise<Payment> {
+    throw new Error("Payments have not been connected to Spring Boot yet.");
+  },
 };
 
-// ---------- Reviews ----------
 export const reviewService = {
-  byProduct: (id: string): Promise<Review[]> =>
-    USE_MOCK
-      ? mockDelay(mock.reviews.filter((r) => r.productId === id))
-      : apiRequest(ENDPOINTS.reviews.byProduct(id)),
-  create: (
-    productId: string,
-    rating: number,
-    comment: string,
-    authorName: string,
-  ): Promise<Review> =>
-    USE_MOCK
-      ? mockDelay({
-          id: `r${Date.now()}`,
-          productId,
-          rating,
-          comment,
-          authorName,
-          createdAt: new Date().toISOString(),
-        })
-      : apiRequest(ENDPOINTS.reviews.create, {
-          method: "POST",
-          body: JSON.stringify({ productId, rating, comment }),
-        }),
+  async byProduct(_id: string): Promise<Review[]> {
+    return [];
+  },
+  async create(
+    _productId: string,
+    _rating: number,
+    _comment: string,
+    _authorName: string,
+  ): Promise<Review> {
+    throw new Error("Reviews have not been connected to Spring Boot yet.");
+  },
 };
 
-// ---------- Notifications ----------
 export const notificationService = {
-  list: (): Promise<Notification[]> =>
-    USE_MOCK ? mockDelay(mock.notifications, 200) : apiRequest(ENDPOINTS.notifications.list),
-  markRead: (id: string): Promise<void> =>
-    USE_MOCK
-      ? Promise.resolve()
-      : apiRequest(ENDPOINTS.notifications.read(id), { method: "PATCH" }),
+  async list(): Promise<Notification[]> {
+    return [];
+  },
+  async markRead(_id: string): Promise<void> {
+    throw new Error("Notifications have not been connected to Spring Boot yet.");
+  },
 };

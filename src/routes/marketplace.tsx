@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { ProductCard } from "@/components/ProductCard";
-import { EmptyState, LoadingSpinner, DemoBadge } from "@/components/common";
+import { EmptyState, LoadingSpinner } from "@/components/common";
 import { categories } from "@/data/mock";
 import { productService } from "@/services";
 import type { Product } from "@/types";
@@ -59,7 +59,13 @@ function Marketplace() {
     if (!all) return [];
     let r = all.filter((p) => p.status === "ACTIVE");
     if (q) r = r.filter((p) => (p.name + p.description).toLowerCase().includes(q.toLowerCase()));
-    if (category) r = r.filter((p) => p.category === category);
+    if (category) {
+      const selected = categories.find((c) => c.slug === category);
+
+      if (selected) {
+        r = r.filter((p) => p.category.toLowerCase() === selected.name.toLowerCase());
+      }
+    }
     if (cond) r = r.filter((p) => p.condition === cond);
     if (min) r = r.filter((p) => p.price >= +min);
     if (max) r = r.filter((p) => p.price <= +max);
@@ -78,7 +84,6 @@ function Marketplace() {
     <div className="container-page py-8">
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-bold">Marketplace</h1>
-        <DemoBadge />
       </div>
       <SearchBar
         key={q}

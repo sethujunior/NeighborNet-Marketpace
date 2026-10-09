@@ -15,6 +15,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 const USER_KEY = "nn_user";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function dashboardPathFor(role: Role) {
   if (role === "ADMIN") return "/admin" as const;
   if (role === "VENDOR") return "/vendor" as const;
@@ -26,40 +27,76 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const raw = localStorage.getItem(USER_KEY);
-    if (raw && tokenStore.get()) setUser(JSON.parse(raw));
+    const storedUser = localStorage.getItem(USER_KEY);
+    const token = tokenStore.get();
+
+    if (storedUser && token) {
+      try {
+        const parsedUser = JSON.parse(storedUser) as User;
+        setUser(parsedUser);
+      } catch {
+        tokenStore.clear();
+        localStorage.removeItem(USER_KEY);
+      }
+    } else {
+      tokenStore.clear();
+      localStorage.removeItem(USER_KEY);
+    }
+
     setReady(true);
   }, []);
 
-  const persist = (token: string, u: User) => {
-    tokenStore.set(token);
-    localStorage.setItem(USER_KEY, JSON.stringify(u));
-    setUser(u);
-    return u;
+  const handleAuthResponse = (
+    response: Awaited<ReturnType<typeof authService.login>> | User,
+  ): User => {
+    const authResponse = response as {
+      token?: string;
+      user?: User;
+    };
+
+    if (typeof authResponse.token === "string" && authResponse.user) {
+      tokenStore.set(authResponse.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(authResponse.user));
+      setUser(authResponse.user);
+      return authResponse.user;
+    }
+
+    // Registration currently returns a user without a JWT.
+    // The user must log in to access protected backend endpoints.
+    const userResponse = response as User;
+    tokenStore.clear();
+    localStorage.removeItem(USER_KEY);
+    setUser(null);
+    return userResponse;
   };
 
   const value: AuthState = {
     user,
     ready,
-    login: async (e, p) => {
-      const r = await authService.login(e, p);
-      return persist(r.token, r.user);
+
+    login: async (email, password) => {
+      const response = await authService.login(email, password);
+      return handleAuthResponse(response);
     },
+
     register: async (payload) => {
-      const r = await authService.register(payload);
-      return persist(r.token, r.user);
+      const response = await authService.register(payload);
+      return handleAuthResponse(response);
     },
+
     logout: () => {
       tokenStore.clear();
       localStorage.removeItem(USER_KEY);
       setUser(null);
     },
+
     hasRole: (...roles) => !!user && roles.includes(user.role),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");

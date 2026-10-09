@@ -39,10 +39,14 @@ function AdminDashboard() {
 
     async function loadData() {
       try {
-        const [allUsers, allProducts, allOrders] = await Promise.all([
+        const allOrders =
+          typeof (orderService as unknown as { all?: () => Promise<Order[]> }).all === "function"
+            ? await (orderService as unknown as { all: () => Promise<Order[]> }).all()
+            : [];
+
+        const [allUsers, allProducts] = await Promise.all([
           userService.list(),
           productService.list(),
-          orderService.all(),
         ]);
 
         if (!cancelled) {

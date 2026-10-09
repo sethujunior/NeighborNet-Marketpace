@@ -4,7 +4,7 @@ import { ArrowLeft, CreditCard, MapPin, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/CartContext";
-import { orderService, paymentService } from "@/services";
+import { orderService } from "@/services";
 import type { PaymentMethod } from "@/types";
 
 export const Route = createFileRoute("/checkout")({
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const navigate = useNavigate();
   const { items, subtotal, clear } = useCart();
+
   const [fulfilment, setFulfilment] = useState<"DELIVERY" | "COLLECTION">("DELIVERY");
   const [method, setMethod] = useState<PaymentMethod>("EFT");
   const [name, setName] = useState("");
@@ -24,6 +25,7 @@ function CheckoutPage() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!items.length || loading) return;
 
     if (method === "CARD") {
@@ -41,6 +43,7 @@ function CheckoutPage() {
             quantity,
           })),
           fulfilment,
+          paymentMethod: method,
           customer: {
             name,
             email,
@@ -51,13 +54,17 @@ function CheckoutPage() {
         subtotal,
       );
 
-      await paymentService.create(order.id, subtotal, method);
       clear();
 
-      toast.success(`Demo order ${order.id} created successfully!`);
-      navigate({ to: "/marketplace" });
-    } catch {
-      toast.error("Unable to create your order. Please try again.");
+      toast.success(`Order #${order.id} placed successfully!`);
+
+      void navigate({ to: "/marketplace" });
+    } catch (error) {
+      console.error("Checkout failed:", error);
+
+      toast.error(
+        error instanceof Error ? error.message : "Unable to place your order. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -104,6 +111,7 @@ function CheckoutPage() {
                   type="button"
                   onClick={() => {
                     setFulfilment(option);
+
                     if (option === "DELIVERY" && method === "CASH_ON_COLLECTION") {
                       setMethod("EFT");
                     }
@@ -129,6 +137,7 @@ function CheckoutPage() {
                 placeholder="Full name"
                 className="w-full rounded-lg border bg-background p-3"
               />
+
               <input
                 required
                 type="email"
@@ -137,6 +146,7 @@ function CheckoutPage() {
                 placeholder="Email address"
                 className="w-full rounded-lg border bg-background p-3"
               />
+
               <input
                 required
                 type="tel"
@@ -196,14 +206,16 @@ function CheckoutPage() {
                 </label>
               ))}
             </div>
+
             <p className="mt-3 text-xs text-muted-foreground">
-              Demo only. No real money is charged or transferred.
+              No online payment is processed. Arrange payment with the seller.
             </p>
           </section>
         </div>
 
         <aside className="h-fit rounded-xl border bg-card p-6">
           <h2 className="mb-5 text-xl font-bold">Order Summary</h2>
+
           <div className="space-y-3">
             {items.map(({ product, quantity }) => (
               <div key={product.id} className="flex justify-between gap-4 text-sm">
@@ -226,7 +238,7 @@ function CheckoutPage() {
           </p>
 
           <Button className="mt-6 w-full" type="submit" disabled={loading}>
-            {loading ? "Processing..." : "Place Demo Order"}
+            {loading ? "Processing..." : "Place Order"}
           </Button>
         </aside>
       </form>

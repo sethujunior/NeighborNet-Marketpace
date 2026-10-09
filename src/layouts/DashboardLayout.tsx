@@ -1,9 +1,8 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { DemoBadge } from "@/components/common";
 import type { Role } from "@/types";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
@@ -23,7 +22,12 @@ export function Sidebar({
   onSelect: (id: string) => void;
 }) {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    window.location.replace("/login");
+  }
+
   return (
     <aside className="flex shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:min-h-[calc(100vh-4rem)] lg:w-64">
       <div className="hidden border-b border-sidebar-border p-5 lg:block">
@@ -37,18 +41,24 @@ export function Sidebar({
           {user?.role}
         </div>
       </div>
+
       <nav className="flex gap-1 overflow-x-auto p-3 lg:flex-col">
         {items.map((it) => (
           <button
             key={it.id}
             onClick={() => onSelect(it.id)}
-            className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active === it.id ? "bg-sidebar-primary text-sidebar-primary-foreground" : "hover:bg-sidebar-accent"}`}
+            className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+              active === it.id
+                ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                : "hover:bg-sidebar-accent"
+            }`}
           >
             <it.icon className="h-4 w-4" />
             {it.label}
           </button>
         ))}
       </nav>
+
       <div className="mt-auto hidden p-3 lg:block">
         <Link
           to="/marketplace"
@@ -56,11 +66,10 @@ export function Sidebar({
         >
           ← Back to marketplace
         </Link>
+
         <button
-          onClick={() => {
-            logout();
-            navigate({ to: "/login", replace: true });
-          }}
+          type="button"
+          onClick={handleLogout}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent"
         >
           <LogOut className="h-4 w-4" />
@@ -96,7 +105,6 @@ export function DashboardLayout({
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-              <DemoBadge />
             </div>
             {action}
           </div>
