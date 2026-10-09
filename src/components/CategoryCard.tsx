@@ -1,8 +1,27 @@
 import { Link } from "@tanstack/react-router";
-import { Armchair, Bike, BookOpen, Coffee, Laptop, Shirt, Sprout, Wrench, type LucideIcon } from "lucide-react";
+import {
+  Armchair,
+  Bike,
+  BookOpen,
+  Coffee,
+  Laptop,
+  Shirt,
+  Sprout,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import type { Category } from "@/types";
 
-export const categoryIcons: Record<string, LucideIcon> = { Laptop, BookOpen, Shirt, Armchair, Bike, Sprout, Coffee, Wrench };
+export const categoryIcons: Record<string, LucideIcon> = {
+  Laptop,
+  BookOpen,
+  Shirt,
+  Armchair,
+  Bike,
+  Sprout,
+  Coffee,
+  Wrench,
+};
 
 export function CategoryCard({ category }: { category: Category }) {
   const Icon = categoryIcons[category.icon] ?? Laptop;

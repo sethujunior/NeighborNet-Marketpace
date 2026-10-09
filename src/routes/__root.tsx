@@ -84,7 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "NeighbourNet Marketplace" },
-      { name: "description", content: "Community marketplace for students, vendors and residents." },
+      {
+        name: "description",
+        content: "Community marketplace for students, vendors and residents.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -94,7 +97,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap",
+      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -128,7 +134,9 @@ function RootComponent() {
         <CartProvider>
           <div className="flex min-h-screen flex-col">
             <Navbar />
-            <div className="flex-1"><Outlet /></div>
+            <div className="flex-1">
+              <Outlet />
+            </div>
             <Footer />
           </div>
           <Toaster richColors position="top-right" />

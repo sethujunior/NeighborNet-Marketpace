@@ -39,7 +39,8 @@ export interface CartItem {
   quantity: number;
 }
 
-export type OrderStatus = "PENDING" | "PAID" | "SHIPPED" | "READY_FOR_COLLECTION" | "COMPLETED" | "CANCELLED";
+export type OrderStatus =
+  "PENDING" | "PAID" | "SHIPPED" | "READY_FOR_COLLECTION" | "COMPLETED" | "CANCELLED";
 
 export interface Order {
   id: string;

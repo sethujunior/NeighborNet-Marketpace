@@ -41,12 +41,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       cartService.addItem(product.id, qty).catch(() => {});
       setItems((prev) => {
         const ex = prev.find((i) => i.product.id === product.id);
-        if (ex) return prev.map((i) => (i.product.id === product.id ? { ...i, quantity: Math.min(i.quantity + qty, product.stock) } : i));
+        if (ex)
+          return prev.map((i) =>
+            i.product.id === product.id
+              ? { ...i, quantity: Math.min(i.quantity + qty, product.stock) }
+              : i,
+          );
         return [...prev, { product, quantity: qty }];
       });
     },
     setQty: (id, qty) =>
-      setItems((prev) => prev.map((i) => (i.product.id === id ? { ...i, quantity: Math.max(1, Math.min(qty, i.product.stock)) } : i))),
+      setItems((prev) =>
+        prev.map((i) =>
+          i.product.id === id ? { ...i, quantity: Math.max(1, Math.min(qty, i.product.stock)) } : i,
+        ),
+      ),
     remove: (id) => {
       cartService.removeItem(id).catch(() => {});
       setItems((prev) => prev.filter((i) => i.product.id !== id));

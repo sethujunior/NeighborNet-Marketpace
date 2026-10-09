@@ -8,7 +8,9 @@ import { useAuth, dashboardPathFor } from "@/context/AuthContext";
 import { USE_MOCK } from "@/services/api";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({ redirect: typeof s.redirect === "string" ? s.redirect : undefined }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
+    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Log in — NeighbourNet" },
@@ -35,16 +37,22 @@ function Login() {
     const er: Record<string, string> = {};
     if (!/^\S+@\S+\.\S+$/.test(email)) er.email = "Enter a valid email address";
     if (password.length < 6) er.password = "Password must be at least 6 characters";
-    setErrors(er); setFormError("");
+    setErrors(er);
+    setFormError("");
     if (Object.keys(er).length) return;
     setLoading(true);
     try {
       const u = await login(email, password);
       toast.success(`Welcome back, ${u.firstName}!`);
-      navigate({ to: redirect && redirect.startsWith("/") ? redirect : dashboardPathFor(u.role), replace: true });
+      navigate({
+        to: redirect && redirect.startsWith("/") ? redirect : dashboardPathFor(u.role),
+        replace: true,
+      });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Login failed");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -54,17 +62,50 @@ function Login() {
         <p className="mt-1 text-sm text-muted-foreground">Log in to your NeighbourNet account.</p>
         {USE_MOCK && (
           <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-            <strong>Demo mode:</strong> use student@, vendor@, resident@ or admin@demo.co.za with any 6+ character password.
+            <strong>Demo mode:</strong> use student@, vendor@, resident@ or admin@demo.co.za with
+            any 6+ character password.
           </div>
         )}
         <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-          <FormField label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} autoComplete="email" />
-          <FormField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} autoComplete="current-password" />
-          <div className="text-right"><Link to="/forgot-password" className="text-sm font-medium text-secondary hover:underline">Forgot password?</Link></div>
-          {formError && <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{formError}</div>}
-          <Button type="submit" className="w-full" size="lg" disabled={loading}>{loading && <Loader2 className="animate-spin" />}Log in</Button>
+          <FormField
+            label="Email address"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={errors.email}
+            autoComplete="email"
+          />
+          <FormField
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={errors.password}
+            autoComplete="current-password"
+          />
+          <div className="text-right">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-secondary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          {formError && (
+            <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+              {formError}
+            </div>
+          )}
+          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            {loading && <Loader2 className="animate-spin" />}Log in
+          </Button>
         </form>
-        <p className="mt-6 text-center text-sm text-muted-foreground">New here? <Link to="/register" className="font-semibold text-secondary hover:underline">Create an account</Link></p>
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          New here?{" "}
+          <Link to="/register" className="font-semibold text-secondary hover:underline">
+            Create an account
+          </Link>
+        </p>
       </div>
     </div>
   );

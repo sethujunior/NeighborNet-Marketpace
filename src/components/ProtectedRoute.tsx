@@ -13,6 +13,7 @@ export function ProtectedRoute({ roles, children }: { roles?: Role[]; children: 
   const location = useLocation();
   if (!ready) return <LoadingSpinner label="Checking your session…" />;
   if (!user) return <Navigate to="/login" search={{ redirect: location.pathname }} replace />;
-  if (roles && !roles.includes(user.role)) return <Navigate to={dashboardPathFor(user.role)} replace />;
+  if (roles && !roles.includes(user.role))
+    return <Navigate to={dashboardPathFor(user.role)} replace />;
   return <>{children}</>;
 }

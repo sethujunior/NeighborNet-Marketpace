@@ -12,7 +12,12 @@ export function Logo({ light }: { light?: boolean }) {
           <path d="M7 8 12 17 17 8Z" className="stroke-primary-foreground" strokeWidth="1.3" />
         </svg>
       </div>
-      <span className={cn("font-display text-lg font-extrabold tracking-tight", light ? "text-primary-foreground" : "text-primary")}>
+      <span
+        className={cn(
+          "font-display text-lg font-extrabold tracking-tight",
+          light ? "text-primary-foreground" : "text-primary",
+        )}
+      >
         Neighbour<span className="text-secondary">Net</span>
       </span>
     </Link>

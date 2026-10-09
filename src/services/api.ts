@@ -6,14 +6,40 @@ export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? "true") !== "false";
 
 /** All endpoint paths in one place — rename to match your controllers. */
 export const ENDPOINTS = {
-  auth: { login: "/api/auth/login", register: "/api/auth/register", me: "/api/auth/me", forgot: "/api/auth/forgot-password" },
-  users: { list: "/api/users", byId: (id: string) => `/api/users/${id}`, status: (id: string) => `/api/users/${id}/status` },
-  products: { list: "/api/products", byId: (id: string) => `/api/products/${id}`, mine: "/api/products/mine", sold: (id: string) => `/api/products/${id}/sold` },
-  cart: { get: "/api/cart", items: "/api/cart/items", item: (id: string) => `/api/cart/items/${id}` },
-  orders: { list: "/api/orders", mine: "/api/orders/mine", byId: (id: string) => `/api/orders/${id}`, vendor: "/api/orders/vendor" },
+  auth: {
+    login: "/api/auth/login",
+    register: "/api/auth/register",
+    me: "/api/auth/me",
+    forgot: "/api/auth/forgot-password",
+  },
+  users: {
+    list: "/api/users",
+    byId: (id: string) => `/api/users/${id}`,
+    status: (id: string) => `/api/users/${id}/status`,
+  },
+  products: {
+    list: "/api/products",
+    byId: (id: string) => `/api/products/${id}`,
+    mine: "/api/products/mine",
+    sold: (id: string) => `/api/products/${id}/sold`,
+  },
+  cart: {
+    get: "/api/cart",
+    items: "/api/cart/items",
+    item: (id: string) => `/api/cart/items/${id}`,
+  },
+  orders: {
+    list: "/api/orders",
+    mine: "/api/orders/mine",
+    byId: (id: string) => `/api/orders/${id}`,
+    vendor: "/api/orders/vendor",
+  },
   payments: { create: "/api/payments", byOrder: (id: string) => `/api/payments/order/${id}` },
   reviews: { byProduct: (id: string) => `/api/products/${id}/reviews`, create: "/api/reviews" },
-  notifications: { list: "/api/notifications", read: (id: string) => `/api/notifications/${id}/read` },
+  notifications: {
+    list: "/api/notifications",
+    read: (id: string) => `/api/notifications/${id}/read`,
+  },
 } as const;
 
 const TOKEN_KEY = "nn_token";
@@ -24,7 +50,10 @@ export const tokenStore = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -49,4 +78,5 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 }
 
 /** Simulated latency for demo mode so loading states are visible. */
-export const mockDelay = <T>(value: T, ms = 400) => new Promise<T>((r) => setTimeout(() => r(value), ms));
+export const mockDelay = <T>(value: T, ms = 400) =>
+  new Promise<T>((r) => setTimeout(() => r(value), ms));
