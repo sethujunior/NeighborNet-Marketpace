@@ -47,7 +47,7 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/listings" className="hover:text-secondary">
+              <Link to="/dashboard" className="hover:text-secondary">
                 Manage listings
               </Link>
             </li>

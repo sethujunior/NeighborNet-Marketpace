@@ -41,14 +41,18 @@ function Register() {
     role: "STUDENT" as RegisterPayload["role"],
     terms: false,
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  type FormErrors = Partial<
+    Record<"firstName" | "lastName" | "email" | "phone" | "password" | "confirm" | "terms", string>
+  >;
+
+  const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const er: Record<string, string> = {};
+    const er: FormErrors = {};
     if (f.firstName.trim().length < 2) er.firstName = "Required";
     if (f.lastName.trim().length < 2) er.lastName = "Required";
     if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = "Enter a valid email address";
@@ -108,13 +112,13 @@ function Register() {
               label="First name"
               value={f.firstName}
               onChange={set("firstName")}
-              error={errors.firstName}
+              {...(errors.firstName ? { error: errors.firstName } : {})}
             />
             <FormField
               label="Last name"
               value={f.lastName}
               onChange={set("lastName")}
-              error={errors.lastName}
+              {...(errors.lastName ? { error: errors.lastName } : {})}
             />
           </div>
           <FormField
@@ -122,7 +126,7 @@ function Register() {
             type="email"
             value={f.email}
             onChange={set("email")}
-            error={errors.email}
+            {...(errors.email ? { error: errors.email } : {})}
           />
           <FormField
             label="Phone number"
@@ -130,7 +134,7 @@ function Register() {
             placeholder="082 123 4567"
             value={f.phone}
             onChange={set("phone")}
-            error={errors.phone}
+            {...(errors.phone ? { error: errors.phone } : {})}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
@@ -138,14 +142,14 @@ function Register() {
               type="password"
               value={f.password}
               onChange={set("password")}
-              error={errors.password}
+              {...(errors.password ? { error: errors.password } : {})}
             />
             <FormField
               label="Confirm password"
               type="password"
               value={f.confirm}
               onChange={set("confirm")}
-              error={errors.confirm}
+              {...(errors.confirm ? { error: errors.confirm } : {})}
             />
           </div>
           <label className="flex items-start gap-2 text-sm">

@@ -73,25 +73,116 @@ export const userService = {
 };
 
 // ---------- Products ----------
+
+const PRODUCT_STORAGE_KEY = "nn_demo_products";
+
+function getDemoProducts(): Product[] {
+  const saved = localStorage.getItem(PRODUCT_STORAGE_KEY);
+
+  if (!saved) return [...mock.products];
+
+  try {
+    return JSON.parse(saved) as Product[];
+  } catch {
+    return [...mock.products];
+  }
+}
+
+function saveDemoProducts(products: Product[]): void {
+  localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(products));
+}
+
 export const productService = {
   list: (): Promise<Product[]> =>
-    USE_MOCK ? mockDelay(mock.products) : apiRequest(ENDPOINTS.products.list),
-  get: async (id: string): Promise<Product | undefined> =>
+    USE_MOCK ? mockDelay(getDemoProducts()) : apiRequest(ENDPOINTS.products.list),
+
+  get: (id: string): Promise<Product | undefined> =>
     USE_MOCK
-      ? mockDelay(mock.products.find((p) => p.id === id))
+      ? mockDelay(getDemoProducts().find((p) => p.id === id))
       : apiRequest(ENDPOINTS.products.byId(id)),
-  create: (data: FormData): Promise<Product> =>
-    USE_MOCK
-      ? mockDelay({} as Product)
-      : apiRequest(ENDPOINTS.products.list, { method: "POST", body: data }),
-  update: (id: string, data: Partial<Product>): Promise<Product> =>
-    USE_MOCK
-      ? mockDelay({} as Product)
-      : apiRequest(ENDPOINTS.products.byId(id), { method: "PUT", body: JSON.stringify(data) }),
-  remove: (id: string): Promise<void> =>
-    USE_MOCK ? mockDelay(undefined) : apiRequest(ENDPOINTS.products.byId(id), { method: "DELETE" }),
-  markSold: (id: string): Promise<void> =>
-    USE_MOCK ? mockDelay(undefined) : apiRequest(ENDPOINTS.products.sold(id), { method: "PATCH" }),
+
+  create: (data: FormData): Promise<Product> => {
+    if (!USE_MOCK) {
+      return apiRequest(ENDPOINTS.products.list, {
+        method: "POST",
+        body: data,
+      });
+    }
+
+    const imageUrl = String(data.get("imageUrl") || "").trim();
+
+    const product: Product = {
+      id: `p-${crypto.randomUUID()}`,
+      name: String(data.get("name") || ""),
+      description: String(data.get("description") || ""),
+      price: Number(data.get("price") || 0),
+      category: String(data.get("category") || ""),
+      condition: data.get("condition") === "NEW" ? "NEW" : "USED",
+      images: imageUrl ? [imageUrl] : [],
+      location: String(data.get("location") || ""),
+      sellerId: String(data.get("sellerId") || ""),
+      sellerName: String(data.get("sellerName") || ""),
+      sellerRating: 0,
+      stock: Number(data.get("stock") || 0),
+      status: "ACTIVE",
+      popularity: 0,
+      createdAt: new Date().toISOString(),
+    };
+
+    saveDemoProducts([...getDemoProducts(), product]);
+    return mockDelay(product);
+  },
+
+  update: (id: string, data: Partial<Product>): Promise<Product> => {
+    if (!USE_MOCK) {
+      return apiRequest(ENDPOINTS.products.byId(id), {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+    }
+
+    const products = getDemoProducts();
+    const existing = products.find((p) => p.id === id);
+
+    if (!existing) {
+      return Promise.reject(new ApiError(404, "Product not found"));
+    }
+
+    const updated: Product = {
+      ...existing,
+      ...data,
+      id: existing.id,
+      sellerId: existing.sellerId,
+    };
+
+    saveDemoProducts(products.map((p) => (p.id === id ? updated : p)));
+    return mockDelay(updated);
+  },
+
+  remove: (id: string): Promise<void> => {
+    if (!USE_MOCK) {
+      return apiRequest(ENDPOINTS.products.byId(id), {
+        method: "DELETE",
+      });
+    }
+
+    saveDemoProducts(getDemoProducts().filter((p) => p.id !== id));
+    return mockDelay(undefined);
+  },
+
+  markSold: (id: string): Promise<void> => {
+    if (!USE_MOCK) {
+      return apiRequest(ENDPOINTS.products.sold(id), {
+        method: "PATCH",
+      });
+    }
+
+    saveDemoProducts(
+      getDemoProducts().map((p) => (p.id === id ? { ...p, status: "SOLD" as const } : p)),
+    );
+
+    return mockDelay(undefined);
+  },
 };
 
 // ---------- Cart (client-side in demo; sync endpoints ready) ----------

@@ -71,7 +71,7 @@ function Home() {
                 </Link>
               </Button>
               <Button asChild variant="heroOutline" size="lg">
-                <Link to="/listings">Start Selling</Link>
+                <Link to="/register">Start Selling</Link>
               </Button>
             </div>
           </div>

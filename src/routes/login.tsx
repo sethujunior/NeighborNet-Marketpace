@@ -8,9 +8,11 @@ import { useAuth, dashboardPathFor } from "@/context/AuthContext";
 import { USE_MOCK } from "@/services/api";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
+    const redirect = typeof s["redirect"] === "string" ? s["redirect"] : undefined;
+
+    return redirect ? { redirect } : {};
+  },
   head: () => ({
     meta: [
       { title: "Log in — NeighbourNet" },
@@ -35,8 +37,8 @@ function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const er: Record<string, string> = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) er.email = "Enter a valid email address";
-    if (password.length < 6) er.password = "Password must be at least 6 characters";
+    if (!/^\S+@\S+\.\S+$/.test(email)) er["email"] = "Enter a valid email address";
+    if (password.length < 6) er["password"] = "Password must be at least 6 characters";
     setErrors(er);
     setFormError("");
     if (Object.keys(er).length) return;
@@ -72,7 +74,7 @@ function Login() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            error={errors.email}
+            {...(errors["email"] ? { error: errors["email"] } : {})}
             autoComplete="email"
           />
           <FormField
@@ -80,7 +82,7 @@ function Login() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
+            {...(errors["password"] ? { error: errors["password"] } : {})}
             autoComplete="current-password"
           />
           <div className="text-right">

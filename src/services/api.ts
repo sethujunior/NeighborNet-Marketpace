@@ -1,8 +1,8 @@
 // Central API client for the Spring Boot backend.
 // Set VITE_API_BASE_URL (e.g. http://localhost:8080) and VITE_USE_MOCK=false to go live.
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? "true") !== "false";
+export const API_BASE_URL = import.meta.env["VITE_API_BASE_URL"] ?? "http://localhost:8080";
+export const USE_MOCK = (import.meta.env["VITE_USE_MOCK"] ?? "true") !== "false";
 
 /** All endpoint paths in one place — rename to match your controllers. */
 export const ENDPOINTS = {

@@ -76,18 +76,25 @@ function ProductDetails() {
   const avg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
   const submitReview = async () => {
-    if (comment.trim().length < 10) return toast.error("Review must be at least 10 characters.");
+    if (comment.trim().length < 10) {
+      toast.error("Review must be at least 10 characters.");
+      return;
+    }
+
     setPosting(true);
-    const r = await reviewService.create(
-      product.id,
-      rating,
-      comment.trim(),
-      user ? `${user.firstName} ${user.lastName[0]}.` : "Guest",
-    );
-    setReviews((s) => [r, ...s]);
-    setComment("");
-    setPosting(false);
-    toast.success("Thanks for your review!");
+    try {
+      const r = await reviewService.create(
+        product.id,
+        rating,
+        comment.trim(),
+        user ? `${user.firstName} ${user.lastName[0]}.` : "Guest",
+      );
+      setReviews((s) => [r, ...s]);
+      setComment("");
+      toast.success("Thanks for your review!");
+    } finally {
+      setPosting(false);
+    }
   };
 
   return (
